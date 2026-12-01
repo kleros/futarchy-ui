@@ -1,5 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/settings/unsubscribe",
+        destination: "https://foresight.kleros.io/settings/unsubscribe",
+        permanent: false,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
