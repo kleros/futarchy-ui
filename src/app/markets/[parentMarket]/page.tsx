@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import {
   findExperimentByParentMarket,
@@ -15,9 +15,12 @@ export const generateStaticParams = () =>
 /**
  * Sends `/markets/<parent market address>` to the app serving that round, so a
  * link carrying only the on-chain address (a block explorer, Seer) resolves.
+ * Any other address is a session on the foresight app.
  */
 export default function MarketRedirect({ params }: MarketRedirectProps) {
   const experiment = findExperimentByParentMarket(params.parentMarket);
-  if (!experiment) notFound();
-  redirect(experiment.url);
+  redirect(
+    experiment?.url ??
+      `https://foresight.kleros.io/market/${encodeURIComponent(params.parentMarket)}`,
+  );
 }
