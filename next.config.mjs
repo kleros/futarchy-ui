@@ -9,6 +9,14 @@ const nextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: "/market/:parentMarket",
+        destination: "/markets/:parentMarket",
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
