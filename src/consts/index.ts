@@ -81,6 +81,9 @@ export const SWAPR_CONTRACT = "0xffb643e73f280b97809a8b41f7232ab401a04ee1";
 // trade wallet specific
 export const GNOSIS_CREATE_CALL = "0xBE202e30F21083619F9e8e62440CDe71903b94C4";
 export const SALT_KEY = "TradeExecutorV1";
+// foresight app's TradeExecutorFactory on Gnosis
+export const FORESIGHT_TRADE_EXECUTOR_FACTORY: Address =
+  "0x28e3afBdF711755c4400e3d7F74Df5d3cc9C369C";
 export const collateral = {
   // sDAI
   address: "0xaf204776c7245bF4147c2612BF6e5972Ee483701" as Address,
