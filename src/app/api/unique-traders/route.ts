@@ -6,6 +6,8 @@ import {
   http,
   type Address,
   isAddress,
+  parseAbi,
+  zeroAddress,
 } from "viem";
 
 import { TradeExecutorAbi } from "@/contracts/abis/TradeExecutorAbi";
@@ -19,7 +21,11 @@ import { getGraphUrl, getToken0Token1 } from "@/hooks/liquidity/utils";
 
 import { predictTradeExecutorAddress } from "@/utils/tradeWallet/predictTradeExecutor";
 
-import { DEFAULT_CHAIN, GNOSIS_RPC } from "@/consts";
+import {
+  DEFAULT_CHAIN,
+  FORESIGHT_TRADE_EXECUTOR_FACTORY,
+  GNOSIS_RPC,
+} from "@/consts";
 
 const PAGE_SIZE = 1000;
 const REVALIDATE_SECONDS = 300;
@@ -200,8 +206,12 @@ async function getSwapTraders(
   return traders;
 }
 
+const foresightFactoryAbi = parseAbi([
+  "function predictExecutor(address owner) view returns (address)",
+]);
+
 // an executor's owner() is the EOA holding the position; re-predicting from that
-// owner rejects any address that is not one of our trade executors
+// owner, with this app's formula or the foresight factory's, rejects any other contract
 async function resolveExecutorOwners(executors: string[]) {
   if (executors.length === 0) return [];
 
@@ -210,22 +220,36 @@ async function resolveExecutorOwners(executors: string[]) {
     transport: http(GNOSIS_RPC, { batch: true }),
   });
 
-  const results = await client.multicall({
+  const ownerResults = await client.multicall({
     contracts: executors.map((address) => ({
       address: address as Address,
       abi: TradeExecutorAbi as Abi,
       functionName: "owner",
     })),
   });
+  const owners = ownerResults.map((result) =>
+    result.status === "success" ? (result.result as Address) : undefined,
+  );
+
+  const foresightResults = await client.multicall({
+    contracts: owners.map((owner) => ({
+      address: FORESIGHT_TRADE_EXECUTOR_FACTORY,
+      abi: foresightFactoryAbi,
+      functionName: "predictExecutor" as const,
+      args: [owner ?? zeroAddress],
+    })),
+  });
 
   return executors.map((executor, index) => {
-    const result = results[index];
-    if (result.status !== "success") return executor;
+    const owner = owners[index];
+    if (!owner) return executor;
 
-    const owner = result.result as Address;
-    return predictTradeExecutorAddress(owner).toLowerCase() === executor
-      ? owner.toLowerCase()
-      : executor;
+    const foresight = foresightResults[index];
+    const isTradeExecutor =
+      predictTradeExecutorAddress(owner).toLowerCase() === executor ||
+      (foresight.status === "success" &&
+        foresight.result.toLowerCase() === executor);
+    return isTradeExecutor ? owner.toLowerCase() : executor;
   });
 }
 
