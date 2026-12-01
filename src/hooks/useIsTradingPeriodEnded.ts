@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
-export const isTradingPeriodEnded = () => false;
+import { endTime } from "@/consts/markets";
+
+export const isTradingPeriodEnded = () => Date.now() / 1000 >= endTime;
 
 export const useIsTradingPeriodEnded = () => {
   const [ended, setEnded] = useState(isTradingPeriodEnded);
