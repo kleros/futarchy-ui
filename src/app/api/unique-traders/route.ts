@@ -31,32 +31,6 @@ export type UniqueTradersResponse = {
   traders: Address[];
 };
 
-type ChildMarketTokens = {
-  upToken: Address;
-  downToken: Address;
-  underlyingToken: Address;
-};
-
-// Sessions deployed through the foresight app, read from its Envio indexer.
-async function getForesightChildMarkets(): Promise<ChildMarketTokens[]> {
-  const indexerUrl = process.env.FORESIGHT_INDEXER_URL;
-  if (!indexerUrl) return [];
-
-  try {
-    const client = new GraphQLClient(indexerUrl, {
-      fetch: (url, options) =>
-        fetch(url, { ...options, next: { revalidate: 300 } }),
-    });
-    const { Session } = await client.request<{
-      Session: { children: ChildMarketTokens[] }[];
-    }>(`query { Session { children { upToken downToken underlyingToken } } }`);
-    return Session.flatMap((session) => session.children);
-  } catch (error) {
-    console.error("unique-traders: foresight indexer", error);
-    return [];
-  }
-}
-
 async function getUniqueTraders() {
   const subgraphUrl = getGraphUrl();
   if (!subgraphUrl.startsWith("http")) {
@@ -69,8 +43,7 @@ async function getUniqueTraders() {
   });
   const sdk = getSwaprSdk(client);
 
-  const childMarkets = [...markets, ...(await getForesightChildMarkets())];
-  const tokenPairs = childMarkets.flatMap((market) => [
+  const tokenPairs = markets.flatMap((market) => [
     getToken0Token1(market.underlyingToken, market.upToken),
     getToken0Token1(market.underlyingToken, market.downToken),
   ]);
